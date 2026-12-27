@@ -26,6 +26,15 @@
 
 ---
 
+### Session 17 — Repositori Git propi i Deploy Key SSH (FARMA_SIM desacoblat de /opt/data) — 2026-12-27
+
+- **Desacoblament del repo pare**: afegit `/vault/FARMA_SIM/` a `/opt/data/.gitignore` i `git -C /opt/data rm -r --cached vault/FARMA_SIM` (cap fitxer del disc esborrat: 144 fitxers abans i després). `git ls-files -- vault/FARMA_SIM` → 0; el commit local del pare queda pendent (no s'ha tocat la remota `kai-knowledge.git`).
+- **Repo propi**: `git init -b main` a `/opt/data/vault/FARMA_SIM`, identitat local (`Josep Montañà Piqué <jmonta23-okf@users.noreply.github.com>`), 107 fitxers / 6,78 MB / cap fitxer > 6 MB (exclosos `node_modules`, `dist`, `prescripcion`, `Medicamentos.xls`, `.DS_Store`), commit inicial `84bf463` i etiqueta `v1.0.3`.
+- **Deploy Key SSH**: `~/.ssh/id_ed25519_farma_sim` (ed25519, comentari `kai-farma-sim-deploy`; `~/.ssh` 700, privada 600, pública 644), bloc `Host github-farma` a `~/.ssh/config` (`IdentitiesOnly yes`) i remota `origin` = `git@github-farma:jmonta23-okf/farma-sim.git`. `~/.ssh` és a `/opt/data/home/.ssh` (mateix dispositiu que `/opt/data`, virtiofs → persistent). Cap `push`.
+- **AGENTS.md**: nova secció «Flux de Git i branques (regla permanent)» (branques `feat/*`/`fix/*`, `tsc`/`lint`/`test`/`build`, mai push directe a `main` sense ordre explícita, mai `kai-knowledge.git` per a FARMA_SIM).
+
+---
+
 ### Session 16 — Preparació GitHub (`jmonta23-okf/farma-sim`) — 2026-12-26
 
 - **Contacte públic**: eliminat el correu laboral del centre de tots els documents (fitxa i Annex D de `docs/GUIA_DOCENT_FARMA_SIM.md`, `NOTICE.md` i esment històric de `SESSION_LOG.md`) i substituït pels canals públics del repositori: Issues (`https://github.com/jmonta23-okf/farma-sim/issues`) i Discussions (`https://github.com/jmonta23-okf/farma-sim/discussions`). `AGENTS.md` actualitzat.

@@ -143,6 +143,15 @@ node node_modules/vite/bin/vite.js build     # build → dist/ (~7,5 MB) + dist/
 ./node_modules/.bin/vite preview --port 8087 --host
 ```
 
+## 🔀 Flux de Git i branques (regla permanent)
+
+- **Repositori propi**: `/opt/data/vault/FARMA_SIM` és un repositori Git independent (branca `main`, etiqueta `v1.0.3`), desacoblat del repo pare `/opt/data`. Remota única: `origin` = `git@github-farma:jmonta23-okf/farma-sim.git` (àlies SSH `github-farma` → clau de desplegament `~/.ssh/id_ed25519_farma_sim`).
+- **Mai** no s'ha de fer servir `kai-knowledge.git` (ni cap branca del repo pare `/opt/data`) per a FARMA_SIM.
+- **Treballar sempre en branca**: `feat/<tema>` per a funcionalitats o `fix/<tema>` per a correccions; no es treballa directament sobre `main`.
+- **Abans d'integrar**: `npx tsc -b` (0 errors), `npm run lint` (0 errors), `npm test` (100 % en verd) i `npm run build` (0 avisos). La CI de `.github/workflows/ci.yml` ho torna a comprovar a cada `push` i `pull_request`.
+- **Mai `git push` directe a `main`** sense ordre explícita de l'autor; les integracions a `main` es fan via pull request (remote `origin`).
+- Identitat local exclusiva del repo: `Josep Montañà Piqué <jmonta23-okf@users.noreply.github.com>` (configurada amb `git config --local`, no `--global`).
+
 ## 📋 Protocol de relleu
 
 1. Llegeix aquest fitxer i l'última entrada de `docs/SESSION_LOG.md`.
