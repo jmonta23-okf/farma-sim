@@ -225,8 +225,8 @@
     "idLabel": "ID:",
     "jsonFormat": "Format detallat",
     "csvFormat": "Per a Excel",
-    "anonymizedLabel": "Exportar anonimitzat (només codi d'alumne)",
-    "anonymizedHint": "Omet el nom o àlies en l'informe JSON; el CSV ja només conté el codi d'alumne."
+    "anonymizedLabel": "Exportar pseudonimitzat (només codi d'alumne)",
+    "anonymizedHint": "Per defecte l'informe JSON omet el nom o àlies."
   },
   "intermodular": {
     "title": "Projecte Intermodular (M1713)",
@@ -278,7 +278,7 @@
     "teacher": "Docent",
     "teacherHint": "Panell docent i tots els mòduls.",
     "codeLabel": "Codi o àlies d'alumne/a",
-    "codePlaceholder": "Ex.: A01, A02, grup3-alumne7",
+    "codePlaceholder": "Ex.: A01, A12, HBD01",
     "nameLabel": "Àlies o inicials (opcional — no escriguis nom i cognoms)",
     "namePlaceholder": "Ex.: A01, A02 o M. B.",
     "privacyWarning": "Recomanació: fes servir codis com A01, A02… en lloc de dades personals reals. No escriguis mai nom i cognoms, DNI, correu electrònic ni cap altra dada personal.",
@@ -293,7 +293,18 @@
     "submitSwitch": "Entrar",
     "switch": "Canviar d'alumne / rol",
     "noProfile": "Sense perfil",
-    "localNote": "Les dades queden en aquest navegador."
+    "localNote": "Les dades queden en aquest navegador.",
+    "codeHint": "Codi curt amb lletres i xifres (p. ex. A01, HBD01). No hi escriguis DNI, NIE, noms ni cognoms.",
+    "pinFallbackWarning": "Atenció: s'està fent servir el PIN d'exemple («1234»). Defineix VITE_TEACHER_PIN en compilar per canviar-lo; el PIN és un bloqueig pedagògic, no seguretat.",
+    "codeError": {
+      "required": "Escriu el codi o àlies que et va donar el docent.",
+      "too_short": "El codi ha de tenir com a mínim 2 caràcters.",
+      "spaces": "El codi no pot tenir espais (fes servir A01, A02…).",
+      "dni": "No hi escriguis el DNI ni el NIE: fes servir el codi o àlies d'aula.",
+      "name": "No escriguis noms ni cognoms ni punts: fes servir el codi d'aula (p. ex. A01, HBD01).",
+      "chars": "Només s'admeten lletres, xifres, guionet i guió baix (2–12 caràcters, sense punts).",
+      "format": "El codi ha de combinar lletres i xifres (p. ex. A01, HBD01, STU001)."
+    }
   },
   "roles": {
     "student_year1": "Alumne/a de 1r",
@@ -323,8 +334,9 @@
     "reflectionLabel": "Reflexió de procés (opcional): quin error crític has detectat o què has de repassar?",
     "reflectionPlaceholder": "Ex.: He dispensat Ibuprofèn amb Sintrom perquè no he revisat l'historial; he de repassar interaccions.",
     "reflectionPrivacy": "No hi escriguis dades personals. Aquesta reflexió es desa només en aquest navegador i és per compartir amb el teu docent.",
-    "anonymizedLabel": "Exportar anonimitzat (només codi d'alumne)",
-    "anonymizedHint": "Per defecte l'informe JSON omet el nom o àlies."
+    "anonymizedLabel": "Exportar pseudonimitzat (només codi d'alumne)",
+    "anonymizedHint": "Omet el nom o àlies en l'informe JSON; el CSV ja només conté el codi d'alumne.",
+    "aiDataWarning": "No pugis CSV ni JSON identificables a eines d'IA externes: processa'ls sempre localment i comparteix-los només amb el teu docent."
   },
   "teacher": {
     "title": "Panell Docent — Analítica real",
@@ -360,7 +372,8 @@
     "empty": "Encara no hi ha registres. Quan l'alumnat faci activitats en aquest navegador o importis fitxers, apareixeran aquí.",
     "reflectionSummary": "Reflexió de l'alumne",
     "reflectionNote": "Reflexió de l'alumne — per a revisió docent humana",
-    "aiDataWarning": "Privadesa: no pugeu CSV/JSON identificables d'alumnes a eines d'IA externes. Processeu-los sempre localment en aquest panell."
+    "aiDataWarning": "Privadesa: no pugeu CSV/JSON identificables d'alumnes a eines d'IA externes. Processeu-los sempre localment en aquest panell.",
+    "pinFallbackWarning": "Avís docent: el PIN d'exemple («1234») està actiu perquè VITE_TEACHER_PIN no està definit. No el facis servir en un desplegament públic sense canviar-lo."
   },
   "narcotic": {
     "subtitle": "Registre obligatori de dispensacions d'estupefaents i psicòtrops segons normativa (RD 1675/2012).",
@@ -402,10 +415,10 @@
     "dualIntro": "Aquest projecte utilitza una llicència dual per protegir tant el programari com la propietat intel·lectual dels continguts pedagògics:",
     "gplTitle": "Codi font i programari — GNU GPL v3.0",
     "gplText": "El motor tècnic de l'aplicació és de codi obert. Això permet que el simulador sigui clonat, modificat i executat lliurement, fomentant la col·laboració tècnica entre centres educatius.",
-    "ccTitle": "Continguts pedagògics — CC BY-NC-SA 4.0",
+    "ccTitle": "Continguts pedagògics — CC BY-SA 4.0",
     "ccBefore": "L'«ànima» del simulador —base de dades de medicaments i pacients, missions educatives, escenaris clínics, assoliments i materials docents— està protegida amb Creative Commons ",
-    "ccName": "Reconeixement – NoComercial – CompartirIgual 4.0",
-    "ccAfter": ". Es pot compartir i adaptar amb finalitats educatives, sempre reconeixent l'autoria i compartint amb la mateixa llicència.",
+    "ccName": "Reconeixement – CompartirIgual 4.0",
+    "ccAfter": ". Es pot compartir i adaptar, també amb finalitats comercials, sempre reconeixent l'autoria i compartint amb la mateixa llicència.",
     "cocreationTitle": "Co-creació home-màquina",
     "cocreationIntro": "Aquest simulador és el resultat d'un procés de desenvolupament col·laboratiu entre humans i intel·ligència artificial, amb rols clarament diferenciats:",
     "humanTitle": "🧑‍🏫 Autor humà — Josep Montañà Piqué",
@@ -670,5 +683,32 @@
   },
   "sidebar": {
     "licenseInfo": "Informació de llicència i autoria"
+  },
+  "panic": {
+    "buttonStudent": "Pànic RGPD · Esborrar les meves dades",
+    "buttonGlobal": "Pànic RGPD · Esborrar tot el navegador",
+    "titleStudent": "Esborrar les meves dades d'alumne",
+    "titleGlobal": "Esborrar totes les dades locals del navegador",
+    "intro": "S'esborrarà de manera irreversible:",
+    "studentItem1": "Les accions, les dades de PNT i les evidències del codi d'alumne actiu {{id}} (IndexedDB).",
+    "studentItem2": "La seva reflexió metacognitiva, el seu progrés de missions i el seu perfil d'alumne.",
+    "studentPreserve": "No s'esborra: les dades d'altres alumnes ni la còpia offline de l'aplicació (Service Worker), que es conserva per continuar treballant sense xarxa.",
+    "sharedStudentNote": "En equips compartits es recomana un perfil de navegador per alumne; el docent pot fer l'esborrat total des del seu panell.",
+    "globalItem1": "Tota la base de dades local (IndexedDB): accions, PNT i evidències de tots els codis.",
+    "globalItem2": "El localStorage: perfils d'alumne, reflexions i progrés de missions.",
+    "globalItem3": "El sessionStorage: inclosa la sessió docent oberta.",
+    "globalItem4": "Les possibles dades d'usuari en caché. La còpia offline de l'aplicació es conserva perquè puguis continuar treballant sense xarxa.",
+    "sharedGlobalNote": "En equips compartits es recomana un perfil de navegador per alumne; aquest esborrat total és només per al docent.",
+    "irreversible": "Aquesta acció no es pot desfer: el simulador et tornarà a demanar el codi d'alumne.",
+    "step2": "Segon pas de seguretat: escriu {{word}} en majúscules per habilitar l'esborrat.",
+    "confirmLabel": "Confirmació",
+    "cancel": "Cancel·lar",
+    "continue": "Continuar",
+    "back": "Enrere",
+    "erase": "Esborrar les meves dades",
+    "eraseAll": "Esborrar tot",
+    "working": "Esborrant…",
+    "error": "No s'ha pogut completar l'esborrat: {{error}}",
+    "close": "Tancar el diàleg"
   }
 }

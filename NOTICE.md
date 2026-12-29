@@ -5,6 +5,8 @@
 **Projecte:** FARMA-SIM · Simulador Integral d'Oficina de Farmàcia i Laboratori
 **Autor principal:** Josep Montañà Piqué
 **Any:** 2026
+**Repositori:** <https://github.com/jmonta23-okf/farma-sim>
+**Llicència dual:** codi sota GNU GPL v3.0 (`LICENSE`) · continguts i documentació sota **CC BY-SA 4.0** (`LICENSE-CONTENTS.md`)
 
 ---
 
@@ -32,15 +34,45 @@ Aquesta declaració s'inspira en el model de declaració d'ús de la IA que prop
 - Revisió i validació de la precisió farmacològica, de la terminologia i de la conformitat amb la normativa sanitària.
 - Decisió final sobre qualsevol canvi proposat per una eina d'IA.
 
-### Sense IA en temps d'execució (art. 50 RIA)
+### Sense IA en temps d'execució — RIA i calendari del Reglament (UE) 2026/1744
+
+> **Reglament (UE) 2024/1689 d'Intel·ligència Artificial (RIA / AI Act)** — obligacions de transparència per a sistemes d'IA (art. 50) i calendari d'aplicació establert amb el **Reglament (UE) 2026/1744** (*Digital Omnibus on AI*, en vigor el 27 de juliol de 2026):
+>
+> - **Art. 5 (pràctiques prohibides) i art. 4 (alfabetització en IA), redacció inicial: 2 de febrer de 2025.** El **Reglament (UE) 2026/1744** en fixa la redacció aplicable des del **27 de juliol de 2026** (art. 4, alfabetització en IA).
+> - **Art. 50 (obligacions de transparència): 2 d'agost de 2026.**
+> - **2 de desembre de 2026:** entren en vigor les noves pràctiques prohibides de l'**art. 5(1)(ba)–(bb)** i finalitza la pròrroga de l'**art. 111(4)** pel que fa al marcatge de l'art. 50.2.
+> - **Annex III (sistemes d'IA d'alt risc, inclosa l'educació): 2 de desembre de 2027.**
+> - **Annex I (sistemes d'IA d'alt risc integrats en productes): 2 d'agost de 2028.**
+>
+> Aquesta aplicació no incorpora cap sistema d'IA en temps d'execució; per tant no hi concorre cap d'aquestes obligacions i es documenta per transparència.
 
 - **FARMA-SIM no executa cap sistema d'intel·ligència artificial en temps d'execució**: no hi ha models, no hi ha crides al núvol, no hi ha telemetria. Tot el càlcul (motor clínic, correcció de missions, exportació) és codi determinista que corre al navegador.
 - Per tant, el programari **no incorre en cap ús prohibit ni cap ús d'alt risc** del Reglament (UE) 2024/1689 d'intel·ligència artificial (RIA): és una eina educativa sense perfilat, sense biomatria i sense decisions automatitzades.
-- Aquesta situació compleix el **requisit de transparència de l'art. 50 RIA**, aplicable a partir del **2 d'agost de 2026**, perquè les persones que interactuen amb el sistema saben que no parlen amb una IA.
+- Aquesta situació compleix el **requisit de transparència de l'art. 50 RIA**, aplicable des del **2 d'agost de 2026**, perquè les persones que interactuen amb el sistema saben que no parlen amb una IA.
 
-### Cita i il·lustració educativa (art. 32 TRLPI) i revisió humana
+### Propietat intel·lectual i dret de cita (art. 13 i art. 32 TRLPI)
 
-Els continguts que citen fonts oficials (normativa, fitxes tècniques, guies) es fan servir amb finalitat educativa, amb cita de la font i, quan escau, enllaç a la publicació original, d'acord amb l'**art. 32 del Reial Decret Legislatiu 1/1996, de 12 d'abril (Text Refós de la Llei de Propietat Intel·lectual, TRLPI)**. Les referències dels 20 casos trampa i de les 4 missions s'han contrastat amb fonts oficials, i **totes requereixen una revisió humana final** abans de fer-ne un ús sumatiu o de publicar-ne el contingut com a material de referència.
+- **Art. 13 TRLPI (exclusió de protecció):** les **disposicions legals o reglamentàries** i els seus actes, acords, deliberacions i resolucions oficials **no són objecte de propietat intel·lectual**. El text de la normativa que se cita (RGPD, LOPDGDD, RIA, RD 1675/2012, RD 1718/2010, RDL 1/2015, etc.) es fa servir per aquesta via, com a dret vigent.
+- **Art. 32 TRLPI (cita i il·lustració docent):** per a la resta d'obres divulgades (manuals, guies, articles científics, fitxes tècniques), les cites literals breus es fan a títol de **cita docent** amb finalitat il·lustrativa o docent, indicant-ne la font i l'autoria i, quan escau, amb enllaç a la publicació original, d'acord amb l'**art. 32 del Reial Decret Legislatiu 1/1996, de 12 d'abril (Text Refós de la Llei de Propietat Intel·lectual, TRLPI)**.
+- La resta de continguts didàctics, escenaris, textos i dades d'exemple són originals de l'autor, publicats sota **CC BY-SA 4.0** (`LICENSE-CONTENTS.md`). El codi font continua sota **GNU GPL v3.0** (`LICENSE`).
+- Les referències dels 20 casos trampa i de les 4 missions s'han contrastat amb fonts oficials, i **totes requereixen una revisió humana final** abans de fer-ne un ús sumatiu o de publicar-ne el contingut com a material de referència.
+
+---
+
+## Protecció de dades personals (RGPD / LOPDGDD), pseudonimització i *Pànic RGPD*
+
+- **Pseudonimització per disseny:** l'aplicació només demana un **codi o àlies d'alumne** (p. ex. `A01`, `HBD01`); `src/lib/studentCode.ts` rebutja DNI/NIE (amb `-` o `_`), noms amb punts, espais o accents i seqüències pures de 8–9 dígits. Cap dada surt del navegador.
+- **Exportació pseudonimitzada per defecte:** els informes JSON ometen el nom o àlies (`anonymized = true`); totes les cel·les CSV passen per `csvCell()` (neutralitza fórmules `=`, `+`, `-`, `@`, tabulador i retorn de carro) i el percentatge d'encert surt com a «—» (mai 0 %) quan no hi ha intents avaluables.
+- **Pànic RGPD en 2 passos** (diàleg accessible amb confirmació escrivint `ESBORRAR`):
+  - **Alumne actiu** (`Sidebar` i `StudentDebrief`): esborra NOMÉS les dades de l'alumne actiu — `actionLogs` i `pntRecords` de `FarmaSimDB`, la seva reflexió (`farma-sim:reflection:<ID>`), la seva entrada a `useMissionStore` i la sessió `farma-sim-auth`. Preserva els altres alumnes.
+  - **Global** (només des del `TeacherDashboard`, protegit pel rol docent/PIN): esborra IndexedDB, `localStorage`, `sessionStorage` i les possibles cachés de dades d'usuari.
+  - **En els dos casos es preserva la caché app-shell del Service Worker** (`farma-sim-<hash>`) perquè el simulador (i el Nomenclàtor de 5,6 MB) continuï funcionant offline després del pànic.
+- **Sessió docent de pestanya:** `sessionStorage` (s'autotanca en tancar la pestanya, útil en ordinadors compartits). Les sessions importades pel docent també viuen a `sessionStorage`: sobreviuen a F5 i s'esborren en tancar la pestanya o amb «Netejar dades importades».
+- **PIN d'exemple:** si `VITE_TEACHER_PIN` no està definit, el PIN és `'1234'` i la UI ho avisa amb un bàner; el PIN és un bloqueig pedagògic d'UX, no seguretat criptogràfica.
+
+**Referència oficial:** *Generalitat de Catalunya. Departament d'Educació i Formació Professional (2026, setembre). Orientacions per a l'ús de la intel·ligència artificial als centres educatius. Barcelona: Generalitat de Catalunya. CC BY 4.0.*
+
+Aquesta aplicació s'alinea amb aquestes orientacions: cap decisió avaluativa automatitzada, revisió humana obligatòria i transparència sobre l'ús d'IA en el desenvolupament.
 
 ---
 
@@ -91,7 +123,7 @@ Els dissenys segueixen **criteris WCAG 2.1 AA** (focus visible, `aria-label`, `r
 ### Estat del projecte
 - 4 missions implementades; la resta de missions del full de ruta docent **no** existeixen encara al codi.
 - 6 insígnies connectades a evidències reals de l'alumne.
-- PWA offline amb service worker propi generat al build.
+- PWA offline amb service worker propi generat al build (precache de `'/'` — mai `index.html` — compatible amb Cloudflare Pages, `_headers` per a `/sw.js` i `/index.html`, i icones PNG 192/512).
 
 ---
 

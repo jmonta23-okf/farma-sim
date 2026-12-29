@@ -10,6 +10,7 @@ import { courseLabelForRole } from '../../lib/courseLabel';
 import { computeKpis, computeModuleStats } from '../../lib/analytics';
 import { TRAP_CASES } from './trapCases';
 import { BADGES, getBadgeStatuses } from '../../lib/badges';
+import PanicRgpdButton from '../../components/shared/PanicRgpdButton';
 
 /** Missions implementades actualment (vegeu GamificationModule). */
 const TOTAL_MISSIONS = 4;
@@ -56,28 +57,28 @@ export default function StudentDebrief() {
       <h2 className="mb-3 text-sm font-semibold text-gray-700">{t('debrief.title')}</h2>
 
       {kpis.totalActions === 0 && completedMissions.length === 0 && completedTrapCases.length === 0 ? (
-        <p className="text-xs text-gray-500">{t('debrief.empty')}</p>
+        <p className="text-xs text-gray-600">{t('debrief.empty')}</p>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-lg border border-gray-100 bg-gray-50 p-3">
-              <p className="text-[11px] uppercase tracking-wide text-gray-500">{t('debrief.missions')}</p>
+              <p className="text-xs uppercase tracking-wide text-gray-600">{t('debrief.missions')}</p>
               <p className="mt-1 text-lg font-bold text-gray-900">
                 {Math.min(completedMissions.length, TOTAL_MISSIONS)} / {TOTAL_MISSIONS}
               </p>
             </div>
             <div className="rounded-lg border border-gray-100 bg-gray-50 p-3">
-              <p className="text-[11px] uppercase tracking-wide text-gray-500">{t('debrief.trapCases')}</p>
+              <p className="text-xs uppercase tracking-wide text-gray-600">{t('debrief.trapCases')}</p>
               <p className="mt-1 text-lg font-bold text-gray-900">
                 {passedTrapCases} / {TRAP_CASES.length}
               </p>
             </div>
             <div className="rounded-lg border border-gray-100 bg-gray-50 p-3">
-              <p className="text-[11px] uppercase tracking-wide text-gray-500">{t('debrief.actions')}</p>
+              <p className="text-xs uppercase tracking-wide text-gray-600">{t('debrief.actions')}</p>
               <p className="mt-1 text-lg font-bold text-gray-900">{kpis.totalActions}</p>
             </div>
             <div className="rounded-lg border border-gray-100 bg-gray-50 p-3">
-              <p className="text-[11px] uppercase tracking-wide text-gray-500">{t('debrief.accuracy')}</p>
+              <p className="text-xs uppercase tracking-wide text-gray-600">{t('debrief.accuracy')}</p>
               <p className="mt-1 text-lg font-bold text-farma-green">
                 {kpis.accuracyPct === null ? '—' : `${kpis.accuracyPct}%`}
               </p>
@@ -145,7 +146,7 @@ export default function StudentDebrief() {
           placeholder={t('debrief.reflectionPlaceholder')}
           className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-xs focus:border-farma-green focus:outline-none"
         />
-        <p className="mt-1 text-[11px] text-gray-400">{t('debrief.reflectionPrivacy')}</p>
+        <p className="mt-1 text-xs text-gray-600">{t('debrief.reflectionPrivacy')}</p>
       </div>
 
       <label className="mt-3 flex items-center gap-2 text-xs text-gray-700">
@@ -157,7 +158,11 @@ export default function StudentDebrief() {
         />
         {t('debrief.anonymizedLabel')}
       </label>
-      <p className="mt-1 text-[11px] text-gray-400">{t('debrief.anonymizedHint')}</p>
+      <p className="mt-1 text-xs text-gray-600">{t('debrief.anonymizedHint')}</p>
+
+      <p className="mt-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
+        {t('debrief.aiDataWarning')}
+      </p>
 
       <div className="mt-4 flex flex-wrap gap-2">
         <button
@@ -181,6 +186,10 @@ export default function StudentDebrief() {
           <Target size={14} />
           {t('debrief.exportCsv')}
         </button>
+        <PanicRgpdButton
+          variant="student"
+          className="inline-flex items-center gap-1 rounded-md border border-red-300 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50"
+        />
       </div>
     </section>
   );

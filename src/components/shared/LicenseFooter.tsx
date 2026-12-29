@@ -56,7 +56,7 @@ export default function LicenseFooter({ open, onClose }: LicenseFooterProps) {
                   <Code size={14} className="text-blue-600" />
                   <span className="font-bold text-blue-800">{t('license.gplTitle')}</span>
                 </div>
-                <p className="text-blue-700/80 text-xs leading-relaxed">
+                <p className="text-blue-800 text-xs leading-relaxed">
                   {t('license.gplText')}
                 </p>
               </div>
@@ -65,7 +65,7 @@ export default function LicenseFooter({ open, onClose }: LicenseFooterProps) {
                   <BookOpen size={14} className="text-green-700" />
                   <span className="font-bold text-green-800">{t('license.ccTitle')}</span>
                 </div>
-                <p className="text-green-700/80 text-xs leading-relaxed">
+                <p className="text-green-800 text-xs leading-relaxed">
                   {t('license.ccBefore')} <strong>{t('license.ccName')}</strong>{t('license.ccAfter')}
                 </p>
               </div>
@@ -90,12 +90,12 @@ export default function LicenseFooter({ open, onClose }: LicenseFooterProps) {
               </div>
               <div className="rounded-lg border border-purple-200 bg-purple-50/50 p-4">
                 <p className="font-bold text-purple-800 mb-1">{t('license.aiTitle')}</p>
-                <p className="text-purple-700/80 text-xs leading-relaxed">
+                <p className="text-purple-800 text-xs leading-relaxed">
                   {t('license.aiText')}
                 </p>
               </div>
             </div>
-            <p className="mt-3 text-xs text-gray-500 italic border-t border-gray-100 pt-3">
+            <p className="mt-3 text-xs text-gray-600 italic border-t border-gray-100 pt-3">
               {t('license.transparency')}
             </p>
           </section>
@@ -113,10 +113,10 @@ export default function LicenseFooter({ open, onClose }: LicenseFooterProps) {
         </div>
 
         {/* Footer del modal */}
-        <div className="sticky bottom-0 bg-gray-50 border-t border-gray-100 px-6 py-3 rounded-b-2xl text-[11px] text-gray-400 flex items-center justify-between">
+        <div className="sticky bottom-0 bg-gray-50 border-t border-gray-100 px-6 py-3 rounded-b-2xl text-xs text-gray-600 flex items-center justify-between">
           <span>FARMA-SIM © {new Date().getFullYear()} — Josep Montañà Piqué</span>
           <a
-            href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ca"
+            href="https://creativecommons.org/licenses/by-sa/4.0/deed.ca"
             target="_blank"
             rel="noopener noreferrer"
             className="underline hover:text-farma-green transition-colors"

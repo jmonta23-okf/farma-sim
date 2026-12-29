@@ -18,7 +18,7 @@
 | **Versió del document** | 1.1 |
 | **Data d'actualització** | Desembre de 2026 |
 | **Llicència del programari** | GNU GPL v3.0 |
-| **Llicència dels continguts pedagògics** | CC BY-NC-SA 4.0 |
+| **Llicència dels continguts pedagògics** | CC BY-SA 4.0 |
 | **Modalitat de desenvolupament** | Co-creació humana + assistència d'IA |
 
 ---
@@ -726,10 +726,9 @@ En les entregues escrites del **Projecte Intermodular (M1713)** no s'han de fer 
 **Data**: Juny de 2026
 **Versió**: 1.0
 
-Aquest document es distribueix sota llicència **Creative Commons Reconeixement-NoComercial-CompartirIgual 4.0 Internacional (CC BY-NC-SA 4.0)**. Podeu copiar-lo, adaptar-lo i redistribuir-lo sempre que:
+Aquest document es distribueix sota llicència **Creative Commons Reconeixement-CompartirIgual 4.0 Internacional (CC BY-SA 4.0)**. Podeu copiar-lo, adaptar-lo i redistribuir-lo, també amb finalitats comercials, sempre que:
 
 - Reconeixeu l'autoria.
-- No en feu ús comercial.
 - Compartiu les obres derivades amb la mateixa llicència.
 
 El programari **FARMA-SIM** es distribueix sota llicència **GNU General Public License v3.0 (GPL-3.0)**.

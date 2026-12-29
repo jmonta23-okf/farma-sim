@@ -225,8 +225,8 @@
     "idLabel": "ID:",
     "jsonFormat": "Detailed format",
     "csvFormat": "For Excel",
-    "anonymizedLabel": "Export anonymised (student code only)",
-    "anonymizedHint": "Omits the name or alias in the JSON report; the CSV already contains only the student code."
+    "anonymizedLabel": "Export pseudonymised (student code only)",
+    "anonymizedHint": "By default the JSON report omits the name or alias."
   },
   "intermodular": {
     "title": "Intermodular Project (M1713)",
@@ -278,7 +278,7 @@
     "teacher": "Teacher",
     "teacherHint": "Teacher panel and every module.",
     "codeLabel": "Student code or alias",
-    "codePlaceholder": "e.g. A01, A02, group3-student7",
+    "codePlaceholder": "E.g. A01, A12, HBD01",
     "nameLabel": "Alias or initials (optional — do not type your full name)",
     "namePlaceholder": "e.g. A01, A02 or M. B.",
     "privacyWarning": "Recommendation: use codes such as A01, A02… instead of real personal data. Never type your full name, ID number, email address or any other personal data.",
@@ -293,7 +293,18 @@
     "submitSwitch": "Enter",
     "switch": "Switch student / role",
     "noProfile": "No profile",
-    "localNote": "Data stays in this browser."
+    "localNote": "Data stays in this browser.",
+    "codeHint": "Short code with letters and digits (e.g. A01, HBD01). Do not enter DNI, NIE, names or surnames.",
+    "pinFallbackWarning": "Warning: the example PIN («1234») is in use. Set VITE_TEACHER_PIN at build time to change it; the PIN is a pedagogical lock, not security.",
+    "codeError": {
+      "required": "Enter the code or alias given by your teacher.",
+      "too_short": "The code must be at least 2 characters long.",
+      "spaces": "The code cannot contain spaces (use A01, A02…).",
+      "dni": "Do not enter your DNI or NIE: use the classroom code or alias.",
+      "name": "Do not enter names, surnames or dots: use the classroom code (e.g. A01, HBD01).",
+      "chars": "Only letters, digits, hyphen and underscore are allowed (2–12 characters, no dots).",
+      "format": "The code must combine letters and digits (e.g. A01, HBD01, STU001)."
+    }
   },
   "roles": {
     "student_year1": "1st-year student",
@@ -323,8 +334,9 @@
     "reflectionLabel": "Process reflection (optional): which critical error did you spot, or what do you need to review?",
     "reflectionPlaceholder": "e.g. I dispensed Ibuprofen with Sintrom because I did not check the history; I need to review interactions.",
     "reflectionPrivacy": "Do not type personal data. This reflection is stored only in this browser and is meant to be shared with your teacher.",
-    "anonymizedLabel": "Export anonymised (student code only)",
-    "anonymizedHint": "By default the JSON report omits the name or alias."
+    "anonymizedLabel": "Export pseudonymised (student code only)",
+    "anonymizedHint": "Omits the name or alias in the JSON report; the CSV already contains only the student code.",
+    "aiDataWarning": "Do not upload identifiable CSV or JSON files to external AI tools: always process them locally and share them only with your teacher."
   },
   "teacher": {
     "title": "Teacher panel — Real analytics",
@@ -360,7 +372,8 @@
     "empty": "No records yet. When students work in this browser or you import files, they will show up here.",
     "reflectionSummary": "Student reflection",
     "reflectionNote": "Student reflection — for human teacher review",
-    "aiDataWarning": "Privacy: do not upload identifiable student CSV/JSON files to external AI tools. Always process them locally in this panel."
+    "aiDataWarning": "Privacy: do not upload identifiable student CSV/JSON files to external AI tools. Always process them locally in this panel.",
+    "pinFallbackWarning": "Teacher notice: the example PIN («1234») is active because VITE_TEACHER_PIN is not set. Do not use it in a public deployment without changing it."
   },
   "narcotic": {
     "subtitle": "Mandatory record of narcotic and psychotropic dispensing under Spanish regulations (RD 1675/2012).",
@@ -402,10 +415,10 @@
     "dualIntro": "This project uses a dual licence to protect both the software and the intellectual property of the educational content:",
     "gplTitle": "Source code and software — GNU GPL v3.0",
     "gplText": "The application's technical engine is open source. This allows the simulator to be cloned, modified and run freely, encouraging technical collaboration between schools.",
-    "ccTitle": "Educational content — CC BY-NC-SA 4.0",
-    "ccBefore": "The simulator's «soul» —medicine and patient database, educational missions, clinical scenarios, achievements and teaching materials— is protected under Creative Commons ",
-    "ccName": "Attribution – NonCommercial – ShareAlike 4.0",
-    "ccAfter": ". It may be shared and adapted for educational purposes, provided authorship is credited and it is shared under the same licence.",
+    "ccTitle": "Teaching content — CC BY-SA 4.0",
+    "ccBefore": "The simulator's «soul» —drug and patient database, educational missions, clinical scenarios, achievements and teaching materials— is protected under Creative Commons ",
+    "ccName": "Attribution – ShareAlike 4.0",
+    "ccAfter": ". It may be shared and adapted, including commercially, as long as authorship is credited and it is shared under the same licence.",
     "cocreationTitle": "Human–machine co-creation",
     "cocreationIntro": "This simulator is the result of a collaborative development process between humans and artificial intelligence, with clearly differentiated roles:",
     "humanTitle": "🧑‍🏫 Human author — Josep Montañà Piqué",
@@ -670,5 +683,32 @@
   },
   "sidebar": {
     "licenseInfo": "Licence and authorship information"
+  },
+  "panic": {
+    "buttonStudent": "GDPR panic · Erase my data",
+    "buttonGlobal": "GDPR panic · Erase the whole browser",
+    "titleStudent": "Erase my student data",
+    "titleGlobal": "Erase all local browser data",
+    "intro": "The following will be permanently erased:",
+    "studentItem1": "Actions, PNT data and evidence for the active student code {{id}} (IndexedDB).",
+    "studentItem2": "Their metacognitive reflection, mission progress and student profile.",
+    "studentPreserve": "Not erased: other students' data or the app's offline cache (Service Worker), which is kept so you can keep working offline.",
+    "sharedStudentNote": "On shared computers, one browser profile per student is recommended; teachers can do a full erase from their panel.",
+    "globalItem1": "The entire local database (IndexedDB): actions, PNT and evidence for every code.",
+    "globalItem2": "localStorage: student profiles, reflections and mission progress.",
+    "globalItem3": "sessionStorage: including any open teacher session.",
+    "globalItem4": "Any cached user data. The app's offline cache is kept so you can keep working offline.",
+    "sharedGlobalNote": "On shared computers, one browser profile per student is recommended; this full erase is for teachers only.",
+    "irreversible": "This action cannot be undone: the simulator will ask for the student code again.",
+    "step2": "Second safety step: type {{word}} in capitals to enable the erase.",
+    "confirmLabel": "Confirmation",
+    "cancel": "Cancel",
+    "continue": "Continue",
+    "back": "Back",
+    "erase": "Erase my data",
+    "eraseAll": "Erase all",
+    "working": "Erasing…",
+    "error": "The erase could not be completed: {{error}}",
+    "close": "Close dialog"
   }
 }

@@ -1,6 +1,6 @@
 # FARMA-SIM · Agent Handoff
 
-> Relleu per a agents AI alternants. Versió curta i verificada (26/12/2026, Sprint 4).
+> Relleu per a agents AI alternants. Versió curta i verificada (29/12/2026, v1.0.4).
 > El registre de sessions viu a [`docs/SESSION_LOG.md`](docs/SESSION_LOG.md).
 > Regla d'or: si no està escrit aquí o al registre, no existeix.
 
@@ -11,7 +11,7 @@
 **FARMA-SIM** — Simulador educatiu d'oficina de farmàcia i laboratori per a alumnat de **CFGM Farmàcia i Parafarmàcia** (SA20).
 
 - **Idioma principal:** català normatiu; UI també en castellà i anglès (i18n 100 % simètric)
-- **Llicència:** GNU GPL-3.0 (codi, text oficial a `LICENSE`) + CC BY-NC-SA 4.0 (continguts). Vegeu `LICENSE-CONTENTS.md` i `NOTICE.md`
+- **Llicència:** GNU GPL-3.0 (codi, text oficial a `LICENSE`) + CC BY-SA 4.0 (continguts). Vegeu `LICENSE-CONTENTS.md` i `NOTICE.md`
 - **Entorn:** 100 % client-side (IndexedDB amb Dexie), sense backend
 - **Port de preview:** `8087`
 
@@ -42,10 +42,10 @@ Arrel `/` (RootLayout + Dashboard) + **22 rutes filles**: `pos`, `pos/history`, 
 
 ## 🔐 Sessió, perfil i persistència
 
-- `RoleSelectorModal` surt sol si `hasSelectedProfile === false`; botó «Canviar d'alumne / rol» al `Sidebar`. Docent amb PIN (`VITE_TEACHER_PIN || '1234'`), que és un **bloqueig pedagògic d'UX, no seguretat**.
-- Stores Zustand amb `persist`: `farma-sim-auth` i `farma-sim-missions` (progrés indexat per `studentId`).
+- `RoleSelectorModal` surt sol si `hasSelectedProfile === false`; botó «Canviar d'alumne / rol» al `Sidebar`. Docent amb PIN (`getTeacherPin()`: `VITE_TEACHER_PIN || '1234'`), que és un **bloqueig pedagògic d'UX, no seguretat**; si el PIN és l'exemple, es mostra un bàner d'avís (`teacherPinUsesFallback()`). La **sessió docent viu a `sessionStorage`** (`farma-sim-teacher-session`): s'autotanca en tancar la pestanya i no es persisteix a `localStorage`. Codi/àlies d'alumne validat amb `src/lib/studentCode.ts`.
+- Stores Zustand amb `persist`: `farma-sim-auth` (mai el rol docent) i `farma-sim-missions` (progrés indexat per `studentId`). Les sessions importades del docent viuen a `sessionStorage` (`farma-sim-teacher-imports`, `src/lib/teacherSessions.ts`).
 - `logout()` i `switchProfile()` tanquen la sessió i netegen la simulació en curs **sense tocar `db.actionLogs` ni `progressByStudent`**.
-- Diàlegs amb `useDialogA11y` (Escape + focus inicial + retorn de focus).
+- Diàlegs amb `useDialogA11y` (Escape + focus inicial + focus trap real amb Tab/Shift+Tab des del contenidor + retorn de focus).
 
 ## 🩺 Motor de seguretat clínica (`src/lib/clinicalChecks.ts`)
 
@@ -68,9 +68,9 @@ Arrel `/` (RootLayout + Dashboard) + **22 rutes filles**: `pos`, `pos/history`, 
 - **`TeacherDashboard`**: logs locals + importació múltiple de fitxers (memòria de sessió, botó de netejar), KPIs reals, gràfica, taula per alumne, filtres i exportació CSV agregada.
 - **`src/lib/pntScoring.ts`**: `evaluateIngredientWeight`, `computePntScore` (30+25+25+20) i `canSignPnt`.
 
-## 🗂️ Exportació anonimitzada i reflexió (Sprint 4.4)
+## 🗂️ Exportació pseudonimitzada i reflexió (Sprint 4.4 + v1.0.4)
 
-- `exportStudentLogs(studentId, studentName?, course?, { anonymized, reflection })`: **anonimitzada per defecte** (`anonymized = true` → s'omet `meta.studentName`; es mantenen `studentId` i `course`). `course` surt de `courseLabelForRole(role)` (`src/lib/courseLabel.ts`: `1r curs` / `2n curs` / `Docent`) i s'usa igual a `StudentDebrief` i `ExportDialog`.
+- `exportStudentLogs(studentId, studentName?, course?, { anonymized, reflection })`: **pseudonimitzada per defecte** (`anonymized = true` → s'omet `meta.studentName`; es mantenen `studentId` i `course`). `course` surt de `courseLabelForRole(role)` (`src/lib/courseLabel.ts`: `1r curs` / `2n curs` / `Docent`) i s'usa igual a `StudentDebrief` i `ExportDialog`.
 - `ExportPayloadV1Schema` admet `reflection?: string` (màx. 1.000 caràcters). Compatible amb el JSON v1 antic sense `reflection` i amb el llegat sense `schemaVersion`.
 - Reflexió local per alumne a `localStorage`, clau `farma-sim:reflection:<studentId>` (helpers a `src/lib/reflection.ts`). `StudentDebrief` mostra el textarea i el commutador d'anonimització; `TeacherDashboard` mostra la reflexió desplegable a la fila de l'alumne quan ve dins un JSON importat.
 - `LicenseFooter` inclou la «Declaració d'ús de la intel·ligència artificial» (claus `license.aiDeclarationTitle` / `license.aiDeclarationText`).
@@ -83,11 +83,22 @@ Arrel `/` (RootLayout + Dashboard) + **22 rutes filles**: `pos`, `pos/history`, 
 - **Contrast obligatori amb fonts oficials** (`[OIA-29]`): qualsevol referència clínica o normativa es verifica contra BOE, AEMPS/CIMA, AESAN, EFSA, ERC, NICE, SIGRE, CGCOF… abans de donar-la per bona.
 - Les eines d'IA emprades i llur paper consten a `NOTICE.md` (declaració) i a `docs/SESSION_LOG.md` (registre).
 
-## 📶 PWA (service worker propi)
+## 📶 PWA (service worker propi, Cloudflare-safe)
 
-- Plugin `farmaSimServiceWorker()` dins `vite.config.ts` (només al build): genera `dist/sw.js` amb `VERSION` = sha256 truncat del contingut i `PRECACHE_URLS` amb la llista real del bundle (**15 fitxers, ~7,1 MB, inclòs `nomenclator_enriched.csv`**).
-- Estratègies: navegació SPA *network-first* + fallback `/index.html`; `/assets/*` i `.csv` *cache-first*; resta *network-first*; esborra cachés `farma-sim-*` antigues a `activate`; `SKIP_WAITING` per missatge.
-- Registre a `src/main.tsx` només en `PROD`; `PwaNotice` (a `App.tsx`) avisa de nova versió i de mode offline. Sense `vite-plugin-pwa`.
+- `src/lib/swSource.ts` (pur, testable) genera el codi del SW; `farmaSimServiceWorker()` a `vite.config.ts` l'usa en acabar el build amb `VERSION` = sha256 truncat (12 hex) i `PRECACHE_URLS` amb la llista real del bundle (**19 fitxers**, inclòs `/nomenclator_enriched.csv` i `/`, mai `/index.html`).
+- **Cloudflare-safe:** el precache usa `'/'` i exclou `sw.js`, `.map`, fitxers ocults, `wrangler.json`, `.assetsignore`, `_headers` i `_redirects` (un 404 a `/_headers` trencaria `cache.addAll()`). El fallback de navegació SPA fa `caches.match('/')` i, si `hit.redirected === true`, reconstrueix la resposta amb `new Response(hit.body, { status, statusText, headers })`.
+- Estratègies: navegació SPA *network-first* + fallback `'/'`; `/assets/*` i `.csv` *cache-first*; resta *cache-first* amb xarxa de reserva. `activate` esborra cachés `farma-sim-*` antigues; missatge `SKIP_WAITING`.
+- `public/_headers`: `Cache-Control: no-cache, no-store, must-revalidate` per a `/sw.js` i `/index.html`.
+- `PwaNotice` (a `App.tsx`): **la primera visita no recarrega** (`hadController` + `reloadRequested` ref: només recarrega amb controlador previ substituït o amb clic a «Actualitza»). Registre a `src/main.tsx` només en `PROD`. Sense `vite-plugin-pwa`.
+- Icones PNG generades amb Pillow a partir del disseny de `favicon.svg`: `public/icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`; `manifest.json` i `apple-touch-icon` actualitzats.
+
+## 🛡️ Seguretat i privadesa (v1.0.4)
+
+- **Pànic RGPD** (`src/lib/panicRgpd.ts` + `PanicRgpdButton.tsx`): `executeStudentPanic(studentId)` (Sidebar/StudentDebrief) esborra només les dades de l'alumne actiu (`actionLogs`, `pntRecords`, reflexió, entrada a `useMissionStore`, `farma-sim-auth`, cerca insensible a majúscules); `executePanicRgpd()` (només TeacherDashboard) esborra tot el navegador. `clearCachesSafe()` esborra **només** cachés `farma-sim-user-data*`: **mai** l'app-shell `farma-sim-*` (offline preservat). `defaultPanicEnv` propaga `errors[]` de `deleteIndexedDbSafe`/`clearCachesSafe` i llança si `!ok || errors.length > 0`.
+- **CSV segur:** `csvCell()` a `exportSchema.ts` (neutralitza `= + - @`, tabulador i retorn, també amb espais/salts inicials) aplicat a `exportStudentLogsCSV` i `buildAggregateCsv`; parser CSV RFC-4180 (`parseCsvRecords`: cometes, salts de línia dins cometes i delimitador `,` o `;`); `exportDate` determinista (màxim timestamp dels logs); `parseJsonExport` rebutja `studentId` que no sigui codi vàlid (excepte `ANONIM`).
+- **`gradableLogs`** (`analytics.ts`, exclou `SYSTEM_ACTIONS`): el % d'encert per alumne és `null` (UI/CSV mostren «—», mai 0 %) quan no hi ha intents avaluables; `meanDurationMs()` (exportSchema) es calcula sobre `gradableLogs` al `TeacherDashboard`.
+- **`isSafeHttpUrl()`** (`src/lib/urlSafety.ts`): només `http:`/`https:`; aplicat a `TrapCaseRunner` i `MissionReferences`.
+- **`reflectionKey()`** normalitza `.trim().toUpperCase()`.
 
 ## ♿ Accessibilitat
 
@@ -113,11 +124,11 @@ Arrel `/` (RootLayout + Dashboard) + **22 rutes filles**: `pos`, `pos/history`, 
 
 ## 🌍 i18n
 
-`ca.json`, `es.json`, `en.json`: **574 claus idèntiques** i cap valor buit (test `src/lib/__tests__/i18n.test.ts`: paritat de claus, seccions, buits i interpolacions `{{...}}`). Els diàlegs de la pacient de `MissionEnglishEmergency` són **en anglès** als tres idiomes perquè avaluen M0156.
+`ca.json`, `es.json`, `en.json`: **624 claus idèntiques** i cap valor buit (test `src/lib/__tests__/i18n.test.ts`: paritat de claus, seccions, buits i interpolacions).
 
 ## 🧪 Tests (`vitest`)
 
-**11 fitxers, 131 tests en verd**: `seed.test.ts`, `nomenclatorParser.test.ts`, `clinicalChecks.test.ts`, `exportAndAnalytics.test.ts`, `pntScoring.test.ts`, `badges.test.ts`, `i18n.test.ts`, `intermodularEvidence.test.ts`, `src/modules/gamification/__tests__/trapCases.test.ts`, `src/modules/gamification/__tests__/missions.test.ts` i `src/modules/project/__tests__/intermodularProject.test.tsx`.
+**15 fitxers, 179 tests en verd**: `seed.test.ts`, `nomenclatorParser.test.ts`, `clinicalChecks.test.ts`, `exportAndAnalytics.test.ts`, `exportSecurity.test.ts`, `pntScoring.test.ts`, `badges.test.ts`, `i18n.test.ts`, `studentCode.test.ts`, `panicRgpd.test.ts`, `serviceWorker.test.ts`, `intermodularEvidence.test.ts`, `src/modules/gamification/__tests__/trapCases.test.ts`, `src/modules/gamification/__tests__/missions.test.ts` i `src/modules/project/__tests__/intermodularProject.test.tsx`.
 
 ## ⚠️ Limitacions conegudes (verificades)
 
@@ -138,14 +149,14 @@ export PATH=/opt/hermes/tools/node-26.12.1-linux-arm64/bin:$PATH   # node Linux 
 npm run dev                                  # Vite dev (5173)
 node node_modules/typescript/bin/tsc -b      # tipus (0 errors)
 npm run lint                                 # ESLint (0 errors)
-npm test                                     # Vitest (131 tests)
+npm test                                     # Vitest (179 tests)
 node node_modules/vite/bin/vite.js build     # build → dist/ (~7,5 MB) + dist/sw.js
 ./node_modules/.bin/vite preview --port 8087 --host
 ```
 
 ## 🔀 Flux de Git i branques (regla permanent)
 
-- **Repositori propi**: `/opt/data/vault/FARMA_SIM` és un repositori Git independent (branca `main`, etiqueta `v1.0.3`), desacoblat del repo pare `/opt/data`. Remota única: `origin` = `git@github-farma:jmonta23-okf/farma-sim.git` (àlies SSH `github-farma` → clau de desplegament `~/.ssh/id_ed25519_farma_sim`).
+- **Repositori propi**: `/opt/data/vault/FARMA_SIM` és un repositori Git independent (branca `main`, darrera etiqueta `v1.0.3`; versió actual **1.0.4**), desacoblat del repo pare `/opt/data`. Remota única: `origin` = `git@github-farma:jmonta23-okf/farma-sim.git` (àlies SSH `github-farma` → clau de desplegament `~/.ssh/id_ed25519_farma_sim`).
 - **Mai** no s'ha de fer servir `kai-knowledge.git` (ni cap branca del repo pare `/opt/data`) per a FARMA_SIM.
 - **Treballar sempre en branca**: `feat/<tema>` per a funcionalitats o `fix/<tema>` per a correccions; no es treballa directament sobre `main`.
 - **Abans d'integrar**: `npx tsc -b` (0 errors), `npm run lint` (0 errors), `npm test` (100 % en verd) i `npm run build` (0 avisos). La CI de `.github/workflows/ci.yml` ho torna a comprovar a cada `push` i `pull_request`.

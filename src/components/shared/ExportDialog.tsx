@@ -72,7 +72,7 @@ export default function ExportDialog({ isOpen, onClose }: ExportDialogProps) {
           </h2>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
+            className="text-gray-600 hover:text-gray-600 transition-colors"
             aria-label={t('common.close')}
           >
             <X size={20} />
@@ -122,7 +122,7 @@ export default function ExportDialog({ isOpen, onClose }: ExportDialogProps) {
                 <FileJson size={20} />
                 <div className="text-left">
                   <div className="font-medium text-sm">JSON</div>
-                  <div className="text-xs text-gray-500">{t('export.jsonFormat')}</div>
+                  <div className="text-xs text-gray-600">{t('export.jsonFormat')}</div>
                 </div>
               </button>
 
@@ -139,7 +139,7 @@ export default function ExportDialog({ isOpen, onClose }: ExportDialogProps) {
                 <FileSpreadsheet size={20} />
                 <div className="text-left">
                   <div className="font-medium text-sm">CSV</div>
-                  <div className="text-xs text-gray-500">{t('export.csvFormat')}</div>
+                  <div className="text-xs text-gray-600">{t('export.csvFormat')}</div>
                 </div>
               </button>
             </div>
@@ -154,7 +154,7 @@ export default function ExportDialog({ isOpen, onClose }: ExportDialogProps) {
             />
             <span>
               <span className="block font-semibold">{t('export.anonymizedLabel')}</span>
-              <span className="block text-[11px] text-gray-500">{t('export.anonymizedHint')}</span>
+              <span className="block text-xs text-gray-600">{t('export.anonymizedHint')}</span>
             </span>
           </label>
         </div>

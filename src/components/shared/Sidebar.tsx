@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import LicenseFooter from './LicenseFooter';
+import PanicRgpdButton from './PanicRgpdButton';
 
 interface NavSection {
   labelKey: string;
@@ -199,12 +200,19 @@ export default function Sidebar() {
             <span className="block truncate font-semibold text-gray-200">
               {studentName || t('profile.noProfile')}
             </span>
-            <span className="block truncate text-[11px] text-gray-400">
+            <span className="block truncate text-xs text-gray-400">
               {studentId || '—'} · {t(`roles.${role}`)}
             </span>
-            <span className="block text-[11px] text-farma-green-light">{t('profile.switch')}</span>
+            <span className="block text-xs text-farma-green-light">{t('profile.switch')}</span>
           </span>
         </button>
+        {/* Pànic RGPD de l'alumne actiu (no afecta altres alumnes ni la caché offline) */}
+        {role !== 'teacher' && (
+          <PanicRgpdButton
+            variant="student"
+            className="flex items-center justify-center gap-1 w-full px-3 py-2 text-xs font-medium rounded-md border border-red-300 text-red-700 hover:bg-red-50 transition-colors"
+          />
+        )}
         {/* Idioma */}
         <button
           onClick={cycleLang}
@@ -223,7 +231,7 @@ title={t('common.changeLanguage')}
 title={t('sidebar.licenseInfo')}
         >
           <Scale size={14} className="text-farma-green" />
-          <span>CC BY-NC-SA 4.0 · GPL-3.0</span>
+          <span>CC BY-SA 4.0 · GPL-3.0</span>
         </button>
         <div className="text-xs text-gray-600 px-3">
           © 2026 J. Montañà

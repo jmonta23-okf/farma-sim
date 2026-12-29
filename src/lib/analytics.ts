@@ -1,4 +1,5 @@
 import type { ActionLog } from '../types/models';
+import { csvCell } from './exportSchema';
 
 export type ModuleKey = ActionLog['module'];
 
@@ -10,6 +11,19 @@ export const MODULE_ORDER: ModuleKey[] = [
   'health',
   'gamification',
 ];
+
+/** Accions de sistema que no compten com a intents avaluables. */
+export const SYSTEM_ACTIONS: readonly string[] = ['module_complete', 'session_start', 'session_end'];
+
+/** Cert si el registre és un intent avaluable (no és una acció de sistema). */
+export function isGradableLog(log: Pick<ActionLog, 'action'>): boolean {
+  return !SYSTEM_ACTIONS.includes(log.action);
+}
+
+/** Filtra només els intents avaluables. */
+export function gradableLogs(logs: readonly ActionLog[]): ActionLog[] {
+  return logs.filter((log) => isGradableLog(log));
+}
 
 /** Log amb dades de context opcionals (nom/curs de l'alumne, origen). */
 export interface StudentLog extends ActionLog {
@@ -106,7 +120,8 @@ export interface StudentStat {
   total: number;
   correct: number;
   errors: number;
-  accuracyPct: number;
+  /** `null` si l'alumne no té cap intent avaluable (la UI i el CSV mostren «—»). */
+  accuracyPct: number | null;
   lastActivity: string | null;
   avgDurationMs: number | null;
 }
@@ -123,7 +138,9 @@ export function computeStudentStats(logs: StudentLog[]): StudentStat[] {
     const total = list.length;
     const errors = list.filter((l) => l.isError).length;
     const correct = total - errors;
-    const withDuration = list.filter((l) => typeof l.durationMs === 'number');
+    const graded = gradableLogs(list);
+    const gradedErrors = graded.filter((l) => l.isError).length;
+    const withDuration = graded.filter((l) => typeof l.durationMs === 'number');
     const lastActivity = list.reduce<string | null>(
       (acc, l) => (acc === null || l.timestamp > acc ? l.timestamp : acc),
       null
@@ -137,7 +154,7 @@ export function computeStudentStats(logs: StudentLog[]): StudentStat[] {
       total,
       correct,
       errors,
-      accuracyPct: pct(correct, total),
+      accuracyPct: graded.length > 0 ? pct(graded.length - gradedErrors, graded.length) : null,
       lastActivity,
       avgDurationMs:
         withDuration.length > 0
@@ -172,10 +189,13 @@ export function buildModuleChartData(
     }));
 }
 
-/** CSV resumit per alumne (sense BOM: el BOM l'afegeix qui genera el fitxer). */
+/**
+ * CSV resumit per alumne (sense BOM: el BOM l'afegeix qui genera el fitxer).
+ * Totes les cel·les passen per `csvCell` (neutralitza fórmules CSV) i, si un
+ * alumne no té cap intent avaluable, el % d'encert surt com a «—» (mai 0 %).
+ */
 export function buildAggregateCsv(stats: StudentStat[]): string {
   const header = ['studentId', 'studentName', 'course', 'accions', 'encerts', 'errors', '% encert', 'ultima activitat'];
-  const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
   const rows = stats.map((s) =>
     [
       s.studentId,
@@ -184,11 +204,11 @@ export function buildAggregateCsv(stats: StudentStat[]): string {
       s.total,
       s.correct,
       s.errors,
-      s.accuracyPct,
+      s.accuracyPct === null ? '—' : s.accuracyPct,
       s.lastActivity ?? '',
     ]
-      .map(esc)
+      .map((v) => csvCell(v))
       .join(',')
   );
-  return [header.map(esc).join(','), ...rows].join('\n');
+  return [header.map((h) => csvCell(h)).join(','), ...rows].join('\n');
 }

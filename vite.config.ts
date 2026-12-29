@@ -1,118 +1,43 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join, relative, resolve, sep } from 'node:path';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
+import { buildServiceWorkerSource } from './src/lib/swSource';
+
+/** Prefix de les cachés i dels noms de fitxer generats per l'app. */
+const CACHE_PREFIX = 'farma-sim-';
+
+/** Llista recursiva de fitxers d'un directori (camins relatius amb `/`). */
+function listFiles(dir: string, base: string = dir): string[] {
+  const files: string[] = [];
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) {
+      files.push(...listFiles(full, base));
+    } else {
+      files.push(relative(base, full).replace(/\\/g, '/'));
+    }
+  }
+  return files;
+}
 
 /**
- * Plugin propi de PWA: després del build genera `dist/sw.js` amb la llista REAL
- * de fitxers del bundle (incloent-hi `nomenclator_enriched.csv`) i una versió
- * de caché derivada del contingut (sha256 truncat). Així no calen noms hash-ejats
- * escrits a mà i cada build invalida les cachés antigues.
+ * farmaSimServiceWorker(): genera `dist/sw.js` en acabar el build amb
+ * `buildServiceWorkerSource()` (src/lib/swSource.ts).
+ *
+ * - Calcula un hash SHA-256 truncat (12 hex) de tots els fitxers de `dist/`
+ *   i el fa servir com a versió de caché (`farma-sim-<hash>`).
+ * - Precacheja els fitxers reals del build (assets, manifest, icones,
+ *   `nomenclator_enriched.csv`…) i `'/'` (mai el fitxer index.html, que
+ *   Cloudflare redirigeix) perquè l'aplicació funcioni offline.
+ * - Exclou `sw.js`, els `.map`, els fitxers ocults (`.DS_Store`…),
+ *   `wrangler.json`, `.assetsignore`, `_headers` i `_redirects` (artefactes de
+ *   Cloudflare Pages que no es poden precachejar: un 404 trencaria `addAll`).
  */
 function farmaSimServiceWorker(): Plugin {
   let outDir = resolve(process.cwd(), 'dist');
   let log = false;
-
-  const swTemplate = (version: string, precache: string[]) => `/* FARMA-SIM · Service Worker generat pel build (v${version}) */
-const VERSION = '${version}';
-const CACHE_NAME = 'farma-sim-' + VERSION;
-const PRECACHE_URLS = ${JSON.stringify(precache, null, 2)};
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS)));
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys
-            .filter((key) => key.startsWith('farma-sim-') && key !== CACHE_NAME)
-            .map((key) => caches.delete(key))
-        )
-      )
-      .then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
-  }
-});
-
-function isCacheFirst(url) {
-  return url.pathname.startsWith('/assets/') || url.pathname.endsWith('.csv');
-}
-
-async function cacheFirst(request) {
-  const cache = await caches.open(CACHE_NAME);
-  const cached = await cache.match(request);
-  if (cached) return cached;
-  const response = await fetch(request);
-  if (response && response.ok) {
-    await cache.put(request, response.clone());
-  }
-  return response;
-}
-
-async function networkFirstNavigation(request) {
-  const cache = await caches.open(CACHE_NAME);
-  try {
-    const response = await fetch(request);
-    if (response && response.ok) {
-      await cache.put('/index.html', response.clone());
-    }
-    return response;
-  } catch (error) {
-    const cached = await cache.match('/index.html');
-    if (cached) return cached;
-    return new Response(
-      '<!doctype html><meta charset="utf-8"><title>FARMA-SIM</title><p>Sense connexió i sense còpia local disponible.</p>',
-      { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
-    );
-  }
-}
-
-async function networkFirstAsset(request) {
-  const cache = await caches.open(CACHE_NAME);
-  try {
-    const response = await fetch(request);
-    if (response && response.ok) {
-      await cache.put(request, response.clone());
-    }
-    return response;
-  } catch (error) {
-    const cached = await cache.match(request);
-    if (cached) return cached;
-    return new Response('', { status: 504, statusText: 'Offline' });
-  }
-}
-
-self.addEventListener('fetch', (event) => {
-  const request = event.request;
-  if (request.method !== 'GET') return;
-
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-
-  if (request.mode === 'navigate') {
-    event.respondWith(networkFirstNavigation(request));
-    return;
-  }
-
-  if (isCacheFirst(url)) {
-    event.respondWith(cacheFirst(request));
-    return;
-  }
-
-  event.respondWith(networkFirstAsset(request));
-});
-`;
-
   return {
     name: 'farma-sim-service-worker',
     apply: 'build',
@@ -121,32 +46,42 @@ self.addEventListener('fetch', (event) => {
       log = config.logLevel !== 'silent';
     },
     closeBundle() {
-      const files: string[] = [];
-      const walk = (dir: string) => {
-        for (const entry of readdirSync(dir)) {
-          const full = join(dir, entry);
-          if (statSync(full).isDirectory()) walk(full);
-          else files.push(relative(outDir, full).split(sep).join('/'));
-        }
-      };
-      walk(outDir);
+      if (!existsSync(outDir)) return;
 
-      const precache = files
-        .filter((f) => f !== 'sw.js')
-        .sort()
-        .map((f) => `/${f}`);
+      const files = listFiles(outDir)
+        .filter(
+          (f) =>
+            f !== 'sw.js' &&
+            !f.endsWith('.map') &&
+            f !== 'wrangler.json' &&
+            f !== '.assetsignore' &&
+            f !== '_headers' &&
+            f !== '_redirects' &&
+            !f.split('/').some((part) => part.startsWith('.'))
+        )
+        .sort();
 
       const hash = createHash('sha256');
-      for (const f of precache) {
+      for (const f of files) {
         hash.update(f);
-        hash.update(readFileSync(join(outDir, f.slice(1))));
+        hash.update(readFileSync(join(outDir, f)));
       }
       const version = hash.digest('hex').slice(0, 12);
+      // Cloudflare redirigeix /index.html → /: es precacheja '/' i mai el fitxer index.html.
+      const precache = files
+        .filter((f) => f !== 'index.html')
+        .map((f) => `/${f}`)
+        .concat(['/']);
 
-      writeFileSync(join(outDir, 'sw.js'), swTemplate(version, precache), 'utf-8');
+      const sw = buildServiceWorkerSource({ cachePrefix: CACHE_PREFIX, version, precache });
+      writeFileSync(join(outDir, 'sw.js'), sw, 'utf-8');
       if (log) {
-        const kb = (precache.reduce((sum, f) => sum + statSync(join(outDir, f.slice(1))).size, 0) / 1024).toFixed(0);
-        console.log(`\n  sw.js generat · versió ${version} · ${precache.length} fitxers precachejats (${kb} kB)`);
+        const kb = (
+          precache.reduce((sum, f) => sum + (f === '/' ? 0 : statSync(join(outDir, f.slice(1))).size), 0) / 1024
+        ).toFixed(0);
+        console.log(
+          `\n  sw.js generat · versió ${version} · ${precache.length} fitxers precachejats (${kb} kB)`
+        );
       }
     },
   };

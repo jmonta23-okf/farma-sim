@@ -212,7 +212,7 @@ public/             manifest.json, favicon.svg, icons.svg, nomenclator_enriched.
 ## 📄 Llicència dual
 
 - **Codi i programari — GNU GPL v3.0** (text íntegre a [`LICENSE`](LICENSE)).
-- **Continguts pedagògics — CC BY-NC-SA 4.0** (vegeu [`LICENSE-CONTENTS.md`](LICENSE-CONTENTS.md)).
+- **Continguts pedagògics — CC BY-SA 4.0** (vegeu [`LICENSE-CONTENTS.md`](LICENSE-CONTENTS.md)).
 - Declaració de co-creació amb IA i limitacions a [`NOTICE.md`](NOTICE.md).
 
 ---
@@ -227,7 +227,7 @@ Aquest projecte s'ha desenvolupat amb suport d'IA sota supervisió humana: **Jos
 
 ```
 Montañà Piqué, J. (2026). FARMA-SIM: Simulador Integral d'Oficina de Farmàcia i Laboratori
-[Programari educatiu]. Codi sota GNU GPL v3.0; continguts sota CC BY-NC-SA 4.0.
+[Programari educatiu]. Codi sota GNU GPL v3.0; continguts sota CC BY-SA 4.0.
 ```
 
 ---

@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { GraduationCap, UserRound, Presentation, X } from 'lucide-react';
 import { useAuthStore } from '../../app/store';
 import { useDialogA11y } from '../../hooks/useDialogA11y';
+import { validateStudentCode } from '../../lib/studentCode';
+import { getTeacherPin, teacherPinUsesFallback } from '../../lib/teacherSession';
 
 /**
  * ⚠️ El PIN docent és un BLOQUEIG PEDAGÒGIC / D'UX en el client, NO una mesura
@@ -10,7 +12,9 @@ import { useDialogA11y } from '../../hooks/useDialogA11y';
  * llegir. Serveix perquè l'alumnat no entri al panell docent per accident.
  * Es pot canviar per entorn amb la variable `VITE_TEACHER_PIN`.
  */
-const TEACHER_PIN = import.meta.env.VITE_TEACHER_PIN || '1234';
+const TEACHER_PIN = getTeacherPin();
+/** Cert si el PIN és el d'exemple ('1234', VITE_TEACHER_PIN no definit). */
+const PIN_IS_FALLBACK = teacherPinUsesFallback();
 
 type Choice = 'student_year1' | 'student_year2' | 'teacher';
 
@@ -56,8 +60,9 @@ export default function RoleSelectorModal() {
       return;
     }
     const code = studentId.trim();
-    if (code.length < 2) {
-      setError(t('profile.errorCode'));
+    const codeError = validateStudentCode(code);
+    if (codeError) {
+      setError(t(`profile.codeError.${codeError}`));
       return;
     }
     selectProfile({ role: choice, studentId: code, studentName: studentName.trim() || code });
@@ -80,13 +85,13 @@ export default function RoleSelectorModal() {
             <h2 id="role-selector-title" className="text-lg font-bold text-gray-900">
               {hasSelectedProfile ? t('profile.titleSwitch') : t('profile.title')}
             </h2>
-            <p className="mt-1 text-xs text-gray-500">{t('profile.subtitle')}</p>
+            <p className="mt-1 text-xs text-gray-600">{t('profile.subtitle')}</p>
           </div>
           {canClose && (
             <button
               type="button"
               onClick={closeProfileModal}
-              className="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+              className="rounded-md p-1 text-gray-600 hover:bg-gray-100 hover:text-gray-900"
               aria-label={t('common.close')}
             >
               <X size={18} />
@@ -117,7 +122,7 @@ export default function RoleSelectorModal() {
                     {opt.icon}
                     {t(opt.labelKey)}
                   </span>
-                  <span className="mt-1 block text-xs text-gray-500">{t(opt.hintKey)}</span>
+                  <span className="mt-1 block text-xs text-gray-600">{t(opt.hintKey)}</span>
                 </button>
               );
             })}
@@ -135,9 +140,13 @@ export default function RoleSelectorModal() {
                   onChange={(e) => setStudentId(e.target.value)}
                   placeholder={t('profile.codePlaceholder')}
                   autoComplete="off"
-                  maxLength={20}
+                  maxLength={12}
+                  aria-describedby="profile-code-hint"
                   className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-farma-green focus:outline-none"
                 />
+                <p id="profile-code-hint" className="mt-1 text-xs text-gray-600">
+                  {t('profile.codeHint')}
+                </p>
               </div>
               <div>
                 <label htmlFor="profile-name" className="block text-xs font-semibold text-gray-700">
@@ -175,7 +184,12 @@ export default function RoleSelectorModal() {
                   className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-farma-green focus:outline-none"
                 />
               </div>
-              <p className="text-xs text-gray-500">{t('profile.teacherPinNote')}</p>
+              {PIN_IS_FALLBACK && (
+                <p className="rounded-md border border-amber-300 bg-amber-100 px-3 py-2 text-xs font-medium text-amber-900">
+                  {t('profile.pinFallbackWarning')}
+                </p>
+              )}
+              <p className="text-xs text-gray-600">{t('profile.teacherPinNote')}</p>
             </div>
           )}
 
@@ -186,7 +200,7 @@ export default function RoleSelectorModal() {
           )}
 
           <div className="flex items-center justify-between gap-2 pt-1">
-            <p className="text-[11px] text-gray-400">{t('profile.localNote')}</p>
+            <p className="text-xs text-gray-600">{t('profile.localNote')}</p>
             <button
               type="submit"
               className="rounded-md bg-farma-green px-4 py-2 text-sm font-semibold text-white hover:bg-farma-green-dark"

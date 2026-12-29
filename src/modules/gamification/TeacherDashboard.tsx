@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
@@ -14,7 +14,14 @@ import {
 import { Upload, Trash2, Download, Users, Activity, Target } from 'lucide-react';
 import { db } from '../../database/db';
 import { useAuthStore } from '../../app/store';
-import { parseImportFile } from '../../lib/exportSchema';
+import { meanDurationMs, parseImportFile } from '../../lib/exportSchema';
+import PanicRgpdButton from '../../components/shared/PanicRgpdButton';
+import {
+  clearImportedBatches,
+  readImportedBatches,
+  writeImportedBatches,
+} from '../../lib/teacherSessions';
+import { teacherPinUsesFallback } from '../../lib/teacherSession';
 import {
   buildAggregateCsv,
   buildModuleChartData,
@@ -22,6 +29,7 @@ import {
   computeModuleStats,
   computeStudentStats,
   dedupeLogs,
+  gradableLogs,
   logKey,
   MODULE_ORDER,
   type ModuleKey,
@@ -57,7 +65,9 @@ export default function TeacherDashboard() {
   const currentStudentId = useAuthStore((s) => s.studentId);
   const currentStudentName = useAuthStore((s) => s.studentName);
 
-  const [batches, setBatches] = useState<ImportBatch[]>([]);
+  // Les sessions importades es desen a sessionStorage: sobreviuen a F5 i
+  // s'esborren en tancar la pestanya o al botó «Netejar dades importades».
+  const [batches, setBatches] = useState<ImportBatch[]>(() => readImportedBatches());
   const [reports, setReports] = useState<ImportReport[]>([]);
   const [filterModule, setFilterModule] = useState<ModuleKey | 'all'>('all');
   const [filterStudent, setFilterStudent] = useState<string>('all');
@@ -87,7 +97,19 @@ export default function TeacherDashboard() {
     [moduleFiltered, filterStudent]
   );
 
+  useEffect(() => {
+    if (batches.length === 0) clearImportedBatches();
+    else writeImportedBatches(batches);
+  }, [batches]);
+
   const kpis = useMemo(() => computeKpis(filteredLogs), [filteredLogs]);
+  // Temps mitjà només sobre intents avaluables (gradableLogs).
+  const gradedLogs = useMemo(() => gradableLogs(filteredLogs), [filteredLogs]);
+  const kpiDurationMs = useMemo(() => meanDurationMs(gradedLogs), [gradedLogs]);
+  const kpiDurationCount = useMemo(
+    () => gradedLogs.filter((l) => typeof l.durationMs === 'number').length,
+    [gradedLogs]
+  );
   const moduleStats = useMemo(() => computeModuleStats(filteredLogs), [filteredLogs]);
   const chartData = useMemo(
     () => buildModuleChartData(moduleStats, (m) => t(`modules.${m}`)),
@@ -147,12 +169,13 @@ export default function TeacherDashboard() {
       }
       if (fresh.length > 0) {
         freshBatches.push({ fileName: file.name, studentId, count: fresh.length, logs: fresh, reflection: parsed.reflection });
+        // Només s'informa quan s'han afegit registres nous (si tot eren duplicats, res a avisar).
+        newReports.push({
+          fileName: file.name,
+          status: 'ok',
+          message: t('teacher.reportOk', { file: file.name, added: fresh.length, duplicates }),
+        });
       }
-      newReports.push({
-        fileName: file.name,
-        status: 'ok',
-        message: t('teacher.reportOk', { file: file.name, added: fresh.length, duplicates }),
-      });
     }
 
     if (freshBatches.length > 0) setBatches((prev) => [...prev, ...freshBatches]);
@@ -160,6 +183,7 @@ export default function TeacherDashboard() {
   };
 
   const clearImported = () => {
+    clearImportedBatches();
     setBatches([]);
     setReports([]);
   };
@@ -182,7 +206,20 @@ export default function TeacherDashboard() {
   return (
     <div className="p-6 max-w-7xl mx-auto">
       <h1 className="text-2xl font-bold text-gray-900 mb-1">📊 {t('teacher.title')}</h1>
-      <p className="text-sm text-gray-500 mb-6">{t('teacher.subtitle')}</p>
+      <p className="text-sm text-gray-600 mb-4">{t('teacher.subtitle')}</p>
+
+      {teacherPinUsesFallback() && (
+        <p role="alert" className="mb-4 rounded-md border border-amber-300 bg-amber-100 px-3 py-2 text-xs font-medium text-amber-900">
+          {t('teacher.pinFallbackWarning')}
+        </p>
+      )}
+
+      <div className="mb-6 flex justify-end">
+        <PanicRgpdButton
+          variant="global"
+          className="inline-flex items-center gap-1 rounded-md border border-red-300 bg-white px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50"
+        />
+      </div>
 
       {/* Importació de fitxers */}
       <section className="mb-6 rounded-lg border border-gray-200 bg-white p-4">
@@ -190,7 +227,7 @@ export default function TeacherDashboard() {
           <Upload size={16} className="text-clinical-blue" />
           {t('teacher.importTitle')}
         </h2>
-        <p className="text-xs text-gray-500 mb-3">{t('teacher.importHelp')}</p>
+        <p className="text-xs text-gray-600 mb-3">{t('teacher.importHelp')}</p>
         <p className="mb-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900">{t('teacher.aiDataWarning')}</p>
         <div className="flex flex-wrap items-center gap-2">
           <label className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-farma-green px-3 py-2 text-sm font-semibold text-white hover:bg-farma-green-dark">
@@ -216,7 +253,7 @@ export default function TeacherDashboard() {
             <Trash2 size={14} />
             {t('teacher.clearImported')}
           </button>
-          <span className="text-xs text-gray-500">
+          <span className="text-xs text-gray-600">
             {t('teacher.importedSummary', { files: batches.length, records: importedCount })}
           </span>
         </div>
@@ -237,7 +274,7 @@ export default function TeacherDashboard() {
       {allLogs.length === 0 ? (
         <div className="rounded-lg border border-dashed border-gray-300 bg-white p-10 text-center">
           <Users size={28} className="mx-auto text-gray-300" />
-          <p className="mt-3 text-sm text-gray-500">{t('teacher.empty')}</p>
+          <p className="mt-3 text-sm text-gray-600">{t('teacher.empty')}</p>
         </div>
       ) : (
         <>
@@ -278,28 +315,28 @@ export default function TeacherDashboard() {
           {/* KPIs reals */}
           <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <div className="rounded-lg border border-gray-200 bg-white p-4">
-              <p className="text-xs uppercase tracking-wider text-gray-500">{t('teacher.kpiStudents')}</p>
+              <p className="text-xs uppercase tracking-wider text-gray-600">{t('teacher.kpiStudents')}</p>
               <p className="mt-1 text-3xl font-bold text-gray-900">{kpis.activeStudents}</p>
             </div>
             <div className="rounded-lg border border-gray-200 bg-white p-4">
-              <p className="text-xs uppercase tracking-wider text-gray-500">{t('teacher.kpiActions')}</p>
+              <p className="text-xs uppercase tracking-wider text-gray-600">{t('teacher.kpiActions')}</p>
               <p className="mt-1 text-3xl font-bold text-gray-900">{kpis.totalActions}</p>
             </div>
             <div className="rounded-lg border border-gray-200 bg-white p-4">
-              <p className="text-xs uppercase tracking-wider text-gray-500">{t('teacher.kpiAccuracy')}</p>
+              <p className="text-xs uppercase tracking-wider text-gray-600">{t('teacher.kpiAccuracy')}</p>
               <p className="mt-1 text-3xl font-bold text-farma-green">
                 {kpis.accuracyPct === null ? '—' : `${kpis.accuracyPct}%`}
               </p>
             </div>
             <div className="rounded-lg border border-gray-200 bg-white p-4">
-              <p className="text-xs uppercase tracking-wider text-gray-500">{t('teacher.kpiDuration')}</p>
-              <p className="mt-1 text-3xl font-bold text-clinical-blue">{formatDuration(kpis.avgDurationMs)}</p>
-              <p className="mt-1 text-xs text-gray-400">
-                {t('teacher.kpiDurationHint', { count: kpis.logsWithDuration })}
+              <p className="text-xs uppercase tracking-wider text-gray-600">{t('teacher.kpiDuration')}</p>
+              <p className="mt-1 text-3xl font-bold text-clinical-blue">{formatDuration(kpiDurationMs)}</p>
+              <p className="mt-1 text-xs text-gray-600">
+                {t('teacher.kpiDurationHint', { count: kpiDurationCount })}
               </p>
             </div>
             <div className="rounded-lg border border-gray-200 bg-white p-4">
-              <p className="text-xs uppercase tracking-wider text-gray-500">{t('teacher.kpiErrors')}</p>
+              <p className="text-xs uppercase tracking-wider text-gray-600">{t('teacher.kpiErrors')}</p>
               <p className="mt-1 text-3xl font-bold text-alert-red">{kpis.errors}</p>
             </div>
           </div>
@@ -311,7 +348,7 @@ export default function TeacherDashboard() {
               {t('teacher.chartTitle')}
             </h2>
             {chartData.length === 0 ? (
-              <p className="py-8 text-center text-sm text-gray-400">{t('teacher.empty')}</p>
+              <p className="py-8 text-center text-sm text-gray-600">{t('teacher.empty')}</p>
             ) : (
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={chartData} margin={{ top: 0, right: 16, bottom: 0, left: 0 }}>
@@ -344,7 +381,7 @@ export default function TeacherDashboard() {
               </button>
             </div>
             {studentStats.length === 0 ? (
-              <p className="py-6 text-center text-sm text-gray-400">{t('teacher.empty')}</p>
+              <p className="py-6 text-center text-sm text-gray-600">{t('teacher.empty')}</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
@@ -365,14 +402,14 @@ export default function TeacherDashboard() {
                         <td className="px-3 py-2">
                           <span className="font-mono text-xs text-gray-700">{s.studentId}</span>
                           {s.studentName && s.studentName !== s.studentId && (
-                            <span className="ml-2 text-xs text-gray-500">{s.studentName}</span>
+                            <span className="ml-2 text-xs text-gray-600">{s.studentName}</span>
                           )}
                           {reflectionsByStudent[s.studentId] && (
                             <details className="mt-1 max-w-md">
-                              <summary className="cursor-pointer text-[11px] font-medium text-clinical-blue">
+                              <summary className="cursor-pointer text-xs font-medium text-clinical-blue">
                                 {t('teacher.reflectionSummary')}
                               </summary>
-                              <p className="mt-1 text-[11px] text-gray-400">{t('teacher.reflectionNote')}</p>
+                              <p className="mt-1 text-xs text-gray-600">{t('teacher.reflectionNote')}</p>
                               <p className="mt-1 whitespace-pre-wrap rounded border border-slate-200 bg-slate-50 p-2 text-xs text-gray-700">
                                 {reflectionsByStudent[s.studentId]}
                               </p>
@@ -383,8 +420,10 @@ export default function TeacherDashboard() {
                         <td className="px-3 py-2 text-right font-mono text-xs">{s.total}</td>
                         <td className="px-3 py-2 text-right font-mono text-xs text-farma-green">{s.correct}</td>
                         <td className="px-3 py-2 text-right font-mono text-xs text-alert-red">{s.errors}</td>
-                        <td className="px-3 py-2 text-right text-xs font-semibold">{s.accuracyPct}%</td>
-                        <td className="whitespace-nowrap px-3 py-2 text-xs text-gray-500">
+                        <td className="px-3 py-2 text-right text-xs font-semibold">
+                          {s.accuracyPct === null ? '—' : `${s.accuracyPct} %`}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2 text-xs text-gray-600">
                           {s.lastActivity ? new Date(s.lastActivity).toLocaleString('ca-ES') : '—'}
                         </td>
                       </tr>

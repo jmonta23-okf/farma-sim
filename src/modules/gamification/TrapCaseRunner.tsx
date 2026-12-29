@@ -25,6 +25,7 @@ import {
   type TrapCaseSeverity,
   type TrapCaseOption,
 } from './trapCases';
+import { isSafeHttpUrl } from '../../lib/urlSafety';
 
 type Phase = 'intro' | 'scenario' | 'choosing' | 'result';
 
@@ -176,7 +177,7 @@ export default function TrapCaseRunner({
   if (!trapCase) {
     return (
       <div className="flex items-center justify-center h-64">
-        <p className="text-gray-400">Carregant cas trampa...</p>
+        <p className="text-gray-600">Carregant cas trampa...</p>
       </div>
     );
   }
@@ -193,7 +194,7 @@ export default function TrapCaseRunner({
             <h1 className="text-xl font-bold text-gray-900">
               Cas Trampa {trapCase.code}
             </h1>
-            <p className="text-sm text-gray-500">{trapCase.title}</p>
+            <p className="text-sm text-gray-600">{trapCase.title}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -231,7 +232,7 @@ export default function TrapCaseRunner({
             <p className="text-sm text-gray-600 mb-4">{trapCase.trap}</p>
 
             <div className="flex items-center gap-2 mb-4">
-              <span className="text-xs text-gray-500">Mòduls:</span>
+              <span className="text-xs text-gray-600">Mòduls:</span>
               {trapCase.modules.map((m) => (
                 <span
                   key={m}
@@ -285,7 +286,7 @@ export default function TrapCaseRunner({
                 >
                   <div className="flex items-start gap-3">
                     <span className="w-6 h-6 rounded-full border-2 border-gray-300 group-hover:border-clinical-blue flex-shrink-0 flex items-center justify-center">
-                      <ChevronRight size={14} className="text-gray-400 group-hover:text-clinical-blue" />
+                      <ChevronRight size={14} className="text-gray-600 group-hover:text-clinical-blue" />
                     </span>
                     <span className="text-sm text-gray-800">{option.label}</span>
                   </div>
@@ -301,7 +302,7 @@ export default function TrapCaseRunner({
         <div className="space-y-4">
           {/* Scenario reminder */}
           <div className="bg-white rounded-xl border border-gray-200 p-4">
-            <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+            <h3 className="text-xs font-semibold text-gray-600 uppercase tracking-wider mb-2">
               {t('trapCases.scenario', { defaultValue: 'Escenari' })}
             </h3>
             <p className="text-sm text-gray-600 whitespace-pre-line">
@@ -368,11 +369,11 @@ export default function TrapCaseRunner({
                   {trapCase.references.map((ref, index) => (
                     <li key={`${ref.label}-${index}`} className="text-xs text-slate-700">
                       <span className="font-semibold">{ref.label}</span>
-                      <span className="ml-1.5 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
+                      <span className="ml-1.5 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-xs font-medium text-slate-600">
                         {ref.organism}
                       </span>
                       <span className="block text-slate-600">{ref.citation}</span>
-                      {ref.url && (
+                      {ref.url && isSafeHttpUrl(ref.url) && (
                         <a
                           href={ref.url}
                           target="_blank"

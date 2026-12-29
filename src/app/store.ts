@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Role } from '../types/models';
+import { endTeacherSession, isTeacherSessionActive, startTeacherSession } from '../lib/teacherSession';
 
 // ========== MISSION RUNNER TYPES ==========
 export type MissionStep =
@@ -56,17 +57,23 @@ export const useAuthStore = create<AuthState>()(
       setRole: (role) => set({ role }),
       setStudent: (studentId, studentName) => set({ studentId, studentName }),
       selectProfile: ({ role, studentId, studentName }) => {
+        // La sessió docent només viu a la pestanya actual (sessionStorage): es tanca
+        // sola en tancar-la (ordinadors compartits) i no es persistix a localStorage.
+        if (role === 'teacher') startTeacherSession();
+        else endTeacherSession();
         set({ role, studentId, studentName, hasSelectedProfile: true, isProfileModalOpen: false });
         // Carrega el progrés de missions/trap cases d'aquest alumne.
         useMissionStore.getState().setCurrentStudent(studentId);
       },
       logout: () => {
+        endTeacherSession();
         clearEphemeralSession(true);
         set({ hasSelectedProfile: false, isProfileModalOpen: true });
       },
       switchProfile: () => {
         // Tanca la sessió actual (caldrà triar perfil) però NO esborra el progrés desat:
         // progressByStudent i db.actionLogs es conserven fins que l'alumne torni a entrar.
+        endTeacherSession();
         clearEphemeralSession(false);
         set({ hasSelectedProfile: false, isProfileModalOpen: true });
       },
@@ -76,10 +83,28 @@ export const useAuthStore = create<AuthState>()(
     {
       name: 'farma-sim-auth',
       // No persistim l'estat de UI del modal ni les funcions (JSON.stringify les descarta).
-      partialize: (s) => ({ ...s, isProfileModalOpen: false }),
+      // El rol docent NO es desa a localStorage: la seva sessió és només de pestanya
+      // (sessionStorage, vegeu teacherSession.ts).
+      partialize: (s) =>
+        s.role === 'teacher'
+          ? { role: 'student_year2' as Role, studentId: '', studentName: '', hasSelectedProfile: false, isProfileModalOpen: false }
+          : { ...s, isProfileModalOpen: false },
     }
   )
 );
+
+/** Torna a obrir el perfil docent si la pestanya té la sessió docent activa. */
+function restoreTeacherSession(): void {
+  if (!isTeacherSessionActive()) return;
+  useAuthStore.setState({
+    role: 'teacher',
+    studentId: 'docent',
+    studentName: 'Docent',
+    hasSelectedProfile: true,
+    isProfileModalOpen: false,
+  });
+}
+if (typeof window !== 'undefined') restoreTeacherSession();
 
 // ========== MISSION STORE (progrés indexat per studentId; clau 'farma-sim-missions') ==========
 export interface TrapCaseResult {

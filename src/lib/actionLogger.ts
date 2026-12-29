@@ -1,7 +1,7 @@
 import { db } from '../database/db';
 import type { ActionLog } from '../types/models';
 import { generateId } from './utils';
-import { buildExportPayload } from './exportSchema';
+import { buildExportPayload, csvCell } from './exportSchema';
 
 /**
  * Registra una acció de l'estudiant a la base de dades.
@@ -82,9 +82,9 @@ export async function exportStudentLogsCSV(studentId: string): Promise<void> {
     .sortBy('timestamp');
 
   const header = 'timestamp,module,action,details,isError';
-  const rows = logs.map(
-    (l) =>
-      `"${l.timestamp}","${l.module}","${l.action}","${l.details.replace(/"/g, '""')}","${l.isError}"`
+  // Totes les cel·les de text passen per csvCell (neutralitza fórmules = + - @).
+  const rows = logs.map((l) =>
+    [l.timestamp, l.module, l.action, l.details, String(l.isError)].map((v) => csvCell(v)).join(',')
   );
   const csv = [header, ...rows].join('\n');
 

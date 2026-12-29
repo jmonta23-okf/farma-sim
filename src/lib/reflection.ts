@@ -3,9 +3,9 @@ export const REFLECTION_MAX_LENGTH = 1000;
 
 const KEY_PREFIX = 'farma-sim:reflection:';
 
-/** Clau de localStorage per a la reflexió d'un alumne. */
+/** Clau de localStorage per a la reflexió d'un alumne (normalitzada: trim + majúscules). */
 export function reflectionKey(studentId: string): string {
-  return `${KEY_PREFIX}${studentId}`;
+  return `${KEY_PREFIX}${studentId.trim().toUpperCase()}`;
 }
 
 function storageAvailable(): boolean {
@@ -14,7 +14,7 @@ function storageAvailable(): boolean {
 
 /** Llegeix la reflexió desada localment per a un alumne (cadena buida si no n'hi ha). */
 export function readReflection(studentId: string): string {
-  if (!studentId || !storageAvailable()) return '';
+  if (!studentId.trim() || !storageAvailable()) return '';
   try {
     return (window.localStorage.getItem(reflectionKey(studentId)) ?? '').slice(0, REFLECTION_MAX_LENGTH);
   } catch {
@@ -24,7 +24,7 @@ export function readReflection(studentId: string): string {
 
 /** Desa (o esborra, si queda buida) la reflexió local d'un alumne. */
 export function writeReflection(studentId: string, text: string): void {
-  if (!studentId || !storageAvailable()) return;
+  if (!studentId.trim() || !storageAvailable()) return;
   try {
     const clean = text.slice(0, REFLECTION_MAX_LENGTH);
     if (clean.trim().length === 0) {

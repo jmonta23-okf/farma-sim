@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { ActionLog } from '../types/models';
 import { REFLECTION_MAX_LENGTH } from './reflection';
+import { isValidStudentCode } from './studentCode';
 
 /** Versió actual del contracte d'exportació/importació. */
 export const SCHEMA_VERSION = 1 as const;
@@ -106,6 +107,12 @@ export function parseJsonExport(text: string): ParsedImport {
     return failed(`El contingut no compleix l'esquema: ${describeIssues(parsed.error)}`);
   }
   const payload = parsed.data;
+  const sid = payload.meta.studentId;
+  if (sid !== 'ANONIM' && !isValidStudentCode(sid)) {
+    return failed(
+      `El codi d'alumne «${sid}» no és vàlid: fes servir un codi o àlies pseudonimitzat (p. ex. A01, HBD01).`
+    );
+  }
   return {
     ok: true,
     format: hasVersion ? 'json-v1' : 'json-legacy',
@@ -155,12 +162,85 @@ function parseCsvBoolean(value: string): boolean | null {
   return null;
 }
 
-/** Valida un CSV amb capçalera `timestamp,module,action,details,isError`. */
+/** Llegeix tot el text CSV en registres RFC-4180 (respecta cometes, salts de línia dins cometes i el delimitador). */
+export function parseCsvRecords(text: string, delimiter: string): string[][] {
+  const records: string[][] = [];
+  let record: string[] = [];
+  let current = '';
+  let inQuotes = false;
+  let recordStarted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') {
+          current += '"';
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        current += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+      recordStarted = true;
+    } else if (ch === delimiter) {
+      record.push(current);
+      current = '';
+      recordStarted = true;
+    } else if (ch === '\n') {
+      record.push(current);
+      current = '';
+      records.push(record);
+      record = [];
+      recordStarted = false;
+    } else if (ch === '\r') {
+      if (text[i + 1] !== '\n') {
+        record.push(current);
+        current = '';
+        records.push(record);
+        record = [];
+        recordStarted = false;
+      }
+    } else {
+      current += ch;
+      recordStarted = true;
+    }
+  }
+  if (recordStarted || current.length > 0 || record.length > 0) {
+    record.push(current);
+    records.push(record);
+  }
+  return records;
+}
+
+/** Detecta el delimitador del CSV (`,` o `;`) a la primera línia (sense comptar les cometes). */
+export function detectCsvDelimiter(text: string): ',' | ';' {
+  let commas = 0;
+  let semicolons = 0;
+  let inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '"') {
+      inQuotes = !inQuotes;
+    } else if (!inQuotes) {
+      if (ch === ',') commas++;
+      else if (ch === ';') semicolons++;
+      else if (ch === '\n') break;
+    }
+  }
+  return semicolons > commas ? ';' : ',';
+}
+
+/** Valida un CSV amb capçalera `timestamp,module,action,details,isError` (RFC-4180: cometes, salts de línia i `,` o `;`). */
 export function parseCsvExport(text: string): ParsedImport {
-  const clean = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim();
-  if (!clean) return failed('El fitxer CSV és buit.', 'csv');
-  const lines = clean.split('\n').filter((l) => l.trim().length > 0);
-  const header = parseCsvLine(lines[0]).map((h) => h.trim().toLowerCase());
+  const clean = text.replace(/^\uFEFF/, '');
+  if (!clean.trim()) return failed('El fitxer CSV és buit.', 'csv');
+  const delimiter = detectCsvDelimiter(clean);
+  const records = parseCsvRecords(clean, delimiter).filter((r) => r.some((c) => c.trim().length > 0));
+  if (records.length === 0) return failed('El fitxer CSV és buit.', 'csv');
+  const header = records[0].map((h) => h.trim().toLowerCase());
   const required = ['timestamp', 'module', 'action', 'details', 'iserror'];
   if (required.some((h) => !header.includes(h))) {
     return failed(
@@ -170,8 +250,8 @@ export function parseCsvExport(text: string): ParsedImport {
   }
   const idx = (name: string) => header.indexOf(name);
   const logs: ExportedLog[] = [];
-  for (let i = 1; i < lines.length; i++) {
-    const cells = parseCsvLine(lines[i]);
+  for (let i = 1; i < records.length; i++) {
+    const cells = records[i];
     const flag = parseCsvBoolean(cells[idx('iserror')] ?? '');
     const candidate = {
       timestamp: (cells[idx('timestamp')] ?? '').trim(),
@@ -188,6 +268,26 @@ export function parseCsvExport(text: string): ParsedImport {
   }
   if (logs.length === 0) return failed('El CSV no conté cap registre.', 'csv');
   return { ok: true, format: 'csv', studentId: '', logs };
+}
+
+/** Mitjana de durada (ms) només amb els logs que informen `durationMs`. */
+export function meanDurationMs(logs: readonly ActionLog[]): number | null {
+  const durations = logs
+    .map((l) => l.durationMs)
+    .filter((d): d is number => typeof d === 'number' && Number.isFinite(d));
+  if (durations.length === 0) return null;
+  return durations.reduce((a, b) => a + b, 0) / durations.length;
+}
+
+/**
+ * Cel·la CSV segura: neutralitza la injecció de fórmules (si comença per `=`,
+ * `+`, `-`, `@`, tabulador o retorn de carro — fins i tot amb espais o salts
+ * inicials, s'hi afegeix un `'` davant) i l'embolica amb cometes dobles.
+ */
+export function csvCell(value: string | number): string {
+  let v = String(value ?? '');
+  if (/^\s*[=+\-@]/.test(v) || /^[\t\r]/.test(v)) v = `'${v}`;
+  return `"${v.replace(/"/g, '""')}"`;
 }
 
 /** Dedueix el codi d'alumne del nom de fitxer generat per `exportStudentLogsCSV`. */
@@ -271,15 +371,20 @@ export function buildExportPayload(params: BuildExportParams): ExportPayloadV1 {
       accuracy: `${list.length > 0 ? Math.round(((list.length - modErrors) / list.length) * 100) : 0}%`,
     };
   });
+  // `exportDate` determinista: el timestamp més recent dels logs (o ara si no n'hi ha).
+  const latestTimestamp = logs.reduce<string | null>(
+    (acc, l) => (acc === null || l.timestamp > acc ? l.timestamp : acc),
+    null
+  );
   return {
     schemaVersion: SCHEMA_VERSION,
     meta: {
-      exportDate: params.exportDate ?? new Date().toISOString(),
+      exportDate: params.exportDate ?? latestTimestamp ?? new Date().toISOString(),
       studentId: params.studentId,
       ...(params.studentName ? { studentName: params.studentName } : {}),
       ...(params.course ? { course: params.course } : {}),
       application: 'FARMA-SIM',
-      version: params.version ?? '1.0.3',
+      version: params.version ?? '1.0.4',
     },
     summary: {
       totalActions,
